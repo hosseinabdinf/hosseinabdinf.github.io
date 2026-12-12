@@ -1,2 +1,13 @@
 .agent
 .agent/*
+AGENTS.md
+node_modules/
+.astro/
+dist/
+dist-base/
+dist-demo/
+dist-demo-base/
+.npm-cache/
+.playwright/
+playwright-report/
+test-results/
