@@ -1,0 +1,66 @@
+---
+import { descriptions, emptyStates, labels, type DetailCollection } from '../lib/collections';
+import { entryPath, publicContent, type DetailEntry } from '../lib/content';
+import { local, link } from '../lib/urls';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageIntro from './PageIntro.astro';
+import Panel from './Panel.astro';
+import EntryMetadata from './EntryMetadata.astro';
+
+const { collection } = Astro.props as { collection: DetailCollection };
+const entries: DetailEntry[] = (await publicContent())[collection];
+const title = labels[collection];
+const path = `/${collection}/`;
+const unique = (items: string[]) => [...new Set(items)].sort((a, b) => a.localeCompare(b, 'en'));
+const options = [
+  { key: 'tags', label: 'Topic', values: unique(entries.flatMap(({ data }) => data.tags)) },
+  { key: 'year', label: 'Year', values: collection === 'publications' ? unique(entries.map(({ data }) => data.date.slice(0, 4))).reverse() : [] },
+  { key: 'type', label: 'Type', values: unique(entries.flatMap(({ data }) => 'type' in data ? [data.type] : 'kind' in data ? [data.kind] : [])) },
+  { key: 'status', label: 'Status', values: collection === 'projects' ? unique(entries.flatMap(({data}) => 'status' in data ? [data.status] : [])) : [] },
+  { key: 'category', label: 'Category', values: unique(entries.flatMap(({ data }) => 'category' in data && data.category ? [data.category] : [])) },
+].filter(({ values }) => values.length);
+const groups = collection === 'publications'
+  ? [...new Set(entries.map(({ data }) => data.date.slice(0, 4)))].sort().reverse().map((year) => ({
+    year, items: entries.filter(({ data }) => data.date.startsWith(year)),
+  }))
+  : [{ year: '', items: entries }];
+---
+<BaseLayout title={title} path={path} description={descriptions[collection]}>
+  <PageIntro title={title} path={path} description={descriptions[collection]} />
+  {entries.length === 0 ? <Panel title={title} id="collection-empty" class="collection"><p class="empty">{emptyStates[collection]}</p></Panel> : <>
+    <form class="filter-bar collection" data-filter="collection-records" hidden aria-label={`Filter ${title.toLowerCase()}`}>
+      <label>Find {title.toLowerCase()} <input type="search" data-filter-field="query" /></label>
+      {options.map(({ key, label, values }) => <label for={`collection-filter-${key}`}>{label}<select id={`collection-filter-${key}`} data-filter-field={key}><option value="">All</option>
+        {values.map((value) => <option value={value}>{value.replaceAll('-', ' ')}</option>)}
+      </select></label>)}
+    </form>
+    <div id="collection-records">
+      {groups.map(({ year, items }) => <section class="collection" data-record-group aria-label={year ? `Published in ${year}` : title}>
+        {year && <h2>{year}</h2>}
+        <ul class={collection === 'gallery' ? 'gallery-grid' : 'collection-list'}>
+          {items.map((entry) => {
+            const { data } = entry;
+            const searchText = [data.title, data.summary, ...data.tags,
+              ...('authors' in data ? [...data.authors, data.venue] : []),
+              ...('technologies' in data ? data.technologies : [])].join(' ');
+            const cover = entry.collection === 'gallery' && (entry.data.cover ?? entry.data.images[0]);
+            const Title = year ? 'h3' : 'h2';
+            return <li class:list={{ 'gallery-tile': collection === 'gallery' }} data-record data-query={searchText}
+              data-year={data.date.slice(0, 4)} data-tags={JSON.stringify(data.tags)}
+              data-type={'type' in data ? data.type : 'kind' in data ? data.kind : undefined}
+              data-status={'status' in data ? data.status : undefined}
+              data-category={'category' in data ? data.category : undefined}>
+              {cover && <a href={local(entryPath(entry))} tabindex="-1" aria-hidden="true"><img src={link(cover.src)} alt="" width={cover.width ?? 640} height={cover.height ?? 400} loading="lazy" decoding="async" /></a>}
+              <Title><a href={local(entryPath(entry))}>{data.title}</a></Title>
+              {'featured' in data && data.featured && <span class="tag">Featured</span>}
+              <p>{data.summary}</p>
+              <EntryMetadata entry={entry} />
+            </li>;
+          })}
+        </ul>
+      </section>)}
+      <p class="empty" role="status" data-filter-empty hidden>No entries match these filters.</p>
+    </div>
+  </>}
+  <script>import '../scripts/filters';</script>
+</BaseLayout>

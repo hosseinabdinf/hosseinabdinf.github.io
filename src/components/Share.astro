@@ -1,0 +1,15 @@
+---
+import { shareLinks } from '../lib/sharing';
+const { url, title } = Astro.props as { url: string; title: string };
+---
+<details class="share detail-part" data-print-hide data-pagefind-ignore>
+  <summary>Share this page</summary>
+  <div class="link-group">
+    <button type="button" data-native-share data-title={title} data-url={url} hidden>Share</button>
+    <button type="button" data-copy="share-address" hidden>Copy link</button>
+    {shareLinks(url, title).map(({ label, href }) => <a class="action" href={href} target={label === 'Email' ? undefined : '_blank'} rel="noopener noreferrer">{label}</a>)}
+  </div>
+  <label for="share-address">Page address</label>
+  <input class="copy-input" id="share-address" value={url} readonly />
+  <p class="copy-status" role="status" data-copy-status="share-address"></p>
+</details>

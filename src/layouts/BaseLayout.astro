@@ -1,0 +1,137 @@
+---
+import { navigation, site } from '../config/site';
+import { isDemo, publicContent } from '../lib/content';
+import { canonical, link, local } from '../lib/urls';
+import Timestamp from '../components/Timestamp.astro';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  section?: string;
+  path?: string;
+  description?: string;
+  image?: { src: string; alt: string };
+  kind?: 'website' | 'article';
+  structured?: object;
+  noindex?: boolean;
+}
+const { title, section = title, path = '/', description = site.description, image,
+  kind = 'website', structured, noindex = false } = Astro.props;
+const demo = isDemo();
+const titleText = title === site.name ? title : `${title} | ${site.name}`;
+const url = canonical(path, Astro.site!);
+const socialImage = image ? new URL(link(image.src), Astro.site!).href : canonical('/images/social.png', Astro.site!);
+const schema = structured && JSON.stringify(structured).replace(/</g, '\\u003c');
+const { lastUpdate } = await publicContent();
+---
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#171923" />
+  <script is:inline>
+    try {
+      if (localStorage.getItem('terminal.theme') === 'light') {
+        document.documentElement.dataset.theme = 'light';
+        document.querySelector('meta[name="theme-color"]').content = '#f5f3ee';
+      }
+    } catch {}
+  </script>
+  <title>{titleText}</title>
+  <meta name="description" content={description} />
+  {(noindex || demo) && <meta name="robots" content="noindex" />}
+  <link rel="canonical" href={url} />
+  <link rel="icon" href={local('/favicon.svg')} type="image/svg+xml" />
+  <link rel="alternate" type="application/rss+xml" title="Research articles" href={local('/rss.xml')} />
+  <meta property="og:type" content={kind} />
+  <meta property="og:title" content={titleText} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:image" content={socialImage} />
+  <meta property="og:image:alt" content={image?.alt ?? site.name + ' · Applied cryptography'} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={titleText} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={socialImage} />
+  <meta name="twitter:image:alt" content={image?.alt ?? site.name + ' · Applied cryptography'} />
+  {schema && !demo && <script type="application/ld+json" set:html={schema} />}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell-header">
+    <div class="frame header-inner">
+      <a class="brand" href={local('/')}><span class="brand-icon" aria-hidden="true">›_</span>{site.terminal}</a>
+      <div class="utilities" data-enhanced hidden>
+        <button type="button" class="utility" data-dialog="search" aria-haspopup="dialog"><span aria-hidden="true">⌕</span> Search</button>
+        <button type="button" class="utility toggle" data-theme-toggle aria-pressed="false">Light theme<span aria-hidden="true"></span></button>
+        <button type="button" class="utility toggle" data-sound-toggle aria-pressed="false">Sound<span aria-hidden="true"></span></button>
+      </div>
+      <nav class="tabs" aria-label="Primary">
+        {navigation.map(({ label, path: target }) =>
+          <a href={local(target)} aria-current={path === target && !noindex ? 'page' : undefined}
+            data-section-active={section === label ? 'true' : undefined}>{label}</a>
+        )}
+      </nav>
+    </div>
+  </header>
+  {demo && <p class="frame demo-banner">Local demo · Example records contain fictional data.</p>}
+  <main class="frame main" id="main" tabindex="-1" data-pagefind-body={!noindex ? '' : undefined}>
+    <slot />
+  </main>
+  <footer>
+    <div class="status">
+      <div class="frame status-inner">
+        <span><span class="status-marker" aria-hidden="true"></span>{section}</span>
+        <div class="status-shortcuts" data-enhanced hidden>
+          <button type="button" data-dialog="help" aria-haspopup="dialog">Shortcuts</button>
+          <button type="button" data-dialog="commands" aria-haspopup="dialog"><kbd>Ctrl</kbd> + <kbd>K</kbd> Commands</button>
+        </div>
+        <div class="status-time">
+          {lastUpdate && <span>Updated <Timestamp value={lastUpdate} /></span>}
+          {site.showClock && <span class="clock" data-clock data-zone={site.timezone} hidden></span>}
+        </div>
+      </div>
+    </div>
+    <div class="frame footer-inner">
+      <span>© {site.name}</span>
+      <div><a href={site.repository}>Source</a><a href={local('/rss.xml')}>RSS</a></div>
+    </div>
+  </footer>
+
+  <dialog id="commands" aria-labelledby="commands-title">
+    <div class="dialog-head"><h2 id="commands-title">Commands</h2><button type="button" data-close>Close</button></div>
+    <label for="command-query">Find a command</label>
+    <input id="command-query" type="search" placeholder="Type a route or action" autofocus />
+    <ul class="command-list" data-command-list>
+      {navigation.map(({ label, path }) => <li><a href={local(path)}>{label}</a></li>)}
+      <li><button type="button" data-dialog="search">Search the site</button></li>
+      <li><button type="button" data-theme-toggle aria-pressed="false">Light theme</button></li>
+      <li><button type="button" data-sound-toggle aria-pressed="false">Keyboard sound</button></li>
+      <li><button type="button" data-dialog="help">Shortcut help</button></li>
+    </ul>
+    <p data-command-empty hidden>No matching commands.</p>
+  </dialog>
+  <dialog id="search" aria-labelledby="search-title" data-index={local('/pagefind/pagefind.js')} data-base={local('/')}>
+    <div class="dialog-head"><h2 id="search-title">Search the site</h2><button type="button" data-close>Close</button></div>
+    <label for="site-query">Search query</label>
+    <input id="site-query" type="search" placeholder="Title, author, or topic" autofocus />
+    <p data-search-status role="status">Enter a search term.</p>
+    <ul class="command-list search-results" data-search-results></ul>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">Keyboard shortcuts</h2><button type="button" data-close autofocus>Close</button></div>
+    <dl class="shortcut-list">
+      <dt>Ctrl + K / Cmd + K</dt><dd>Open commands</dd>
+      <dt>Esc</dt><dd>Close a dialog</dd>
+      <dt>↑ / ↓ / Enter</dt><dd>Move between or open results</dd>
+      <dt>/</dt><dd>Search, when enabled</dd>
+      <dt>?</dt><dd>Open help, when enabled</dd>
+    </dl>
+    <label class="checkbox"><input type="checkbox" data-single-keys /> Enable single-key shortcuts</label>
+  </dialog>
+  <script>
+    import '../scripts/shell';
+  </script>
+</body>
+</html>

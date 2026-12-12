@@ -1,0 +1,7 @@
+---
+import { formatDate, parseDate } from '../lib/dates';
+import { site } from '../config/site';
+const { value } = Astro.props as { value: string };
+const formatted = formatDate(value, site.locale, site.timezone);
+---
+{parseDate(value)?.precision === 'year' ? <span>{formatted}</span> : <time datetime={value}>{formatted}</time>}

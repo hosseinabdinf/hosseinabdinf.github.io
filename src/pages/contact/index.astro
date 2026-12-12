@@ -1,0 +1,29 @@
+---
+import { getEntry, render } from 'astro:content';
+import { site } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import Panel from '../../components/Panel.astro';
+import Timestamp from '../../components/Timestamp.astro';
+
+const [profile, contact] = await Promise.all([getEntry('about', 'main'), getEntry('contact', 'main')]);
+if (!contact) throw new Error('Missing src/content/contact/main.md');
+const { Content } = await render(contact);
+---
+<BaseLayout title={contact.data.title} path="/contact/" description="Academic contact and public profiles.">
+  <PageIntro title={contact.data.title} path="/contact/" />
+  <Panel title="Academic contact" id="academic-contact" class="collection">
+    <div class="prose"><Content /></div>
+    {profile && <p>{profile.data.affiliation}</p>}
+    {site.email && <div>
+      <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
+      <label for="contact-email">Email address</label>
+      <input class="copy-input" id="contact-email" value={site.email} readonly />
+      <button type="button" data-copy="contact-email" hidden>Copy email</button>
+      <p class="copy-status" role="status" data-copy-status="contact-email"></p>
+    </div>}
+    {site.profiles.length > 0 && <ul>{site.profiles.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}</ul>}
+    {contact.data.updatedAt && <p class="meta">Updated <Timestamp value={contact.data.updatedAt} /></p>}
+  </Panel>
+  <script>import '../../scripts/content-controls';</script>
+</BaseLayout>

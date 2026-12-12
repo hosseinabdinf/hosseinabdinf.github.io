@@ -1,0 +1,8 @@
+---
+const { title, description, path } = Astro.props as { title: string; description?: string; path: string };
+---
+<header class="page-intro">
+  <p class="prompt" aria-hidden="true"><span>~</span>{path} <b>$</b></p>
+  <h1 data-pagefind-meta="title">{title}</h1>
+  {description && <p class="lede">{description}</p>}
+</header>

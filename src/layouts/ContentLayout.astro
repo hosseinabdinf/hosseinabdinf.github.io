@@ -1,0 +1,73 @@
+---
+import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import { site } from '../config/site';
+import { labels } from '../lib/collections';
+import { entryPath, publicContent, relatedEntries, type DetailEntry } from '../lib/content';
+import { canonical, link, local } from '../lib/urls';
+import BaseLayout from './BaseLayout.astro';
+import PageIntro from '../components/PageIntro.astro';
+import EntryMetadata from '../components/EntryMetadata.astro';
+import Share from '../components/Share.astro';
+import Gallery from '../components/Gallery.astro';
+
+const { entry } = Astro.props as { entry: DetailEntry };
+const { data, collection } = entry;
+const { Content, headings } = await render(entry);
+const section = labels[collection];
+const path = entryPath(entry);
+const url = canonical(path, Astro.site!);
+const related = await relatedEntries(data.related);
+const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const isArticle = collection === 'articles';
+const isPublication = entry.collection === 'publications';
+const bibtex = isPublication ? entry.data.bibtex : undefined;
+const articles = isArticle ? (await publicContent()).articles : [];
+const position = articles.findIndex((article) => article.data.slug === data.slug);
+const newer = articles[position - 1];
+const older = articles[position + 1];
+const entity = isArticle ? 'Article' : isPublication ? 'ScholarlyArticle' : collection === 'projects' && entry.data.repoUrl ? 'SoftwareSourceCode' : undefined;
+const knownDate = data.date.length >= 10;
+const structured = entity ? {
+  '@context': 'https://schema.org', '@type': entity,
+  name: data.title, headline: data.title, description: data.summary, url,
+  ...(knownDate && { datePublished: data.date }),
+  ...(isPublication && { author: entry.data.authors.map((name) => ({ '@type': 'Person', name })) }),
+  ...(isArticle && { author: { '@type': 'Person', name: site.name } }),
+  ...(collection === 'projects' && entry.data.repoUrl && { codeRepository: new URL(link(entry.data.repoUrl), Astro.site!).href }),
+} : undefined;
+---
+<BaseLayout title={data.title} section={section} path={path} description={data.summary}
+  image={data.cover} kind={isArticle || isPublication ? 'article' : 'website'} structured={structured}>
+  <article class:list={['detail', { 'detail--article': isArticle }]}>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href={local('/')}>Main</a> / <a href={local(`/${collection}/`)}>{section}</a></nav>
+    <PageIntro title={data.title} path={path} description={data.summary} />
+    <EntryMetadata entry={entry} />
+    {data.cover && <img class="cover" src={link(data.cover.src)} alt={data.cover.alt} width={data.cover.width ?? 850} height={data.cover.height ?? 478} decoding="async" />}
+    {isArticle && toc.length >= 3 && <details class="toc" open data-pagefind-ignore>
+      <summary>On this page</summary>
+      <ul>{toc.map(({ slug, text, depth }) => <li class:list={{ 'subheading': depth === 3 }}><a href={`#${slug}`}>{text}</a></li>)}</ul>
+    </details>}
+    <div class="prose detail-part" data-markdown><Content /></div>
+    {entry.collection === 'gallery' && <Gallery images={entry.data.images} />}
+    {bibtex && <section class="detail-part" aria-labelledby="bibtex-label">
+      <h2 id="bibtex-label">BibTeX</h2>
+      <pre class="bibtex" id="bibtex-text" tabindex="0">{bibtex}</pre>
+      <div class="link-group">
+        <a class="action" href={`data:application/x-bibtex;charset=utf-8,${encodeURIComponent(bibtex)}`} download={`${data.slug}.bib`}>Download BibTeX</a>
+        <button type="button" data-copy="bibtex-text" hidden>Copy BibTeX</button>
+      </div>
+      <p class="copy-status" role="status" data-copy-status="bibtex-text"></p>
+    </section>}
+    {related.length > 0 && <section class="detail-part" aria-labelledby="related-title">
+      <h2 id="related-title">Related work</h2>
+      <ul>{related.map((item) => <li><a href={local(entryPath(item))}>{item.data.title}</a> <span class="meta">· {labels[item.collection]}</span></li>)}</ul>
+    </section>}
+    <Share url={url} title={data.title} />
+    {(newer || older) && <nav aria-label="Adjacent articles" class="detail-part link-group" data-print-hide>
+      {newer && <a class="action" href={local(entryPath(newer))}>Newer · {newer.data.title}</a>}
+      {older && <a class="action" href={local(entryPath(older))}>Older · {older.data.title}</a>}
+    </nav>}
+  </article>
+  <script>import '../scripts/content-controls';</script>
+</BaseLayout>

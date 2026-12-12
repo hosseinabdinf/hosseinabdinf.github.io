@@ -1,6 +1,5 @@
 .agent
 .agent/*
-AGENTS.md
 node_modules/
 .astro/
 dist/

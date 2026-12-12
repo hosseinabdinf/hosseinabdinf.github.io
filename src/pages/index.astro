@@ -1,0 +1,46 @@
+---
+import { getEntry, render } from 'astro:content';
+import { site } from '../config/site';
+import { publicContent } from '../lib/content';
+import { canonical, link, local } from '../lib/urls';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Panel from '../components/Panel.astro';
+import Recent from '../components/Recent.astro';
+import Topics from '../components/Topics.astro';
+import Timestamp from '../components/Timestamp.astro';
+
+const [profile, items] = await Promise.all([getEntry('about', 'main'), publicContent()]);
+if (!profile) throw new Error('Missing src/content/about/main.md');
+const { Content } = await render(profile);
+const about = profile.data;
+const person = { '@context': 'https://schema.org', '@type': 'Person', name: site.name, url: canonical('/', Astro.site!),
+  ...(site.profiles.length ? { sameAs: site.profiles.map(({ url }) => url) } : {}) };
+---
+<BaseLayout title={about.name} section="Main" structured={person} image={about.portrait}>
+  <p class="prompt home-prompt" aria-hidden="true"><span>research@terminal</span> ~ <b>$</b> whoami</p>
+  <div class="dashboard">
+    <Panel title="About me" id="about-me" class="hero" heading={false}>
+      <div class="hero-profile">
+        {about.portrait && <img class="portrait" src={link(about.portrait.src)} alt={about.portrait.alt} width={about.portrait.width ?? 128} height={about.portrait.height ?? 128} />}
+        <div>
+          <p class="eyebrow">{about.role} <span aria-hidden="true">/</span> {about.affiliation}</p>
+          <h1 data-pagefind-meta="title">{about.name}</h1>
+        </div>
+      </div>
+      <p class="hero-headline">{about.headline}</p>
+      <div class="hero-bio prose"><Content /></div>
+      <div class="hero-links">
+        <a class="action primary" href={local('/cv/')}>Academic CV <span aria-hidden="true">↗</span></a>
+        <a class="action" href={local('/publications/')}>Publications</a>
+        <a class="action" href={local('/contact/')}>Contact</a>
+        {site.profiles.map(({ label, url }) => <a class="action" href={url}>{label}</a>)}
+      </div>
+      {about.updatedAt && <p class="meta">Profile updated <Timestamp value={about.updatedAt} /></p>}
+    </Panel>
+    <Panel title="Research focus" id="research-focus" class="focus-panel"><Topics items={about.researchInterests} /></Panel>
+    <Recent collection="articles" title="Latest articles" entries={items.articles.slice(0, 3)} />
+    <Recent collection="publications" title="Latest publications" entries={items.publications.slice(0, 3)} />
+    <Recent collection="projects" title="Recent projects" entries={items.projects.slice(0, 3)} />
+    <Recent collection="artifacts" title="Latest artifacts" entries={items.artifacts.slice(0, 3)} />
+  </div>
+</BaseLayout>

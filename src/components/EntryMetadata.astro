@@ -1,0 +1,51 @@
+---
+import { site } from '../config/site';
+import { type DetailEntry, readingTime } from '../lib/content';
+import { link } from '../lib/urls';
+import Timestamp from './Timestamp.astro';
+
+const { entry } = Astro.props as { entry: DetailEntry };
+const data = entry.data;
+const actions: { label: string; url: string }[] = [];
+function add(label: string, url?: string) {
+  if (url) actions.push({ label, url });
+}
+if (entry.collection === 'publications') {
+  const pub = entry.data;
+  add('Paper', pub.paperUrl);
+  add('ePrint', pub.eprint);
+  add('Publisher', pub.publisherUrl);
+  add('Slides', pub.slidesUrl);
+  add('Source', pub.codeUrl);
+}
+if (entry.collection === 'projects') {
+  add('Repository', entry.data.repoUrl);
+  add('Demo', entry.data.demoUrl);
+  add('Documentation', entry.data.docsUrl);
+}
+if (entry.collection === 'artifacts') {
+  add('Repository', entry.data.repoUrl);
+  if (!entry.data.availability || entry.data.availability === 'public') add('Download', entry.data.downloadUrl);
+}
+if ('doi' in data && data.doi) add('DOI', `https://doi.org/${encodeURI(data.doi)}`);
+---
+{entry.collection === 'publications' && <p class="authors">
+  {entry.data.authors.map((author, index) => <>{index ? ', ' : ''}{site.authorAliases.includes(author) ? <strong>{author}</strong> : author}</>)}
+</p>}
+<p class="meta">
+  <Timestamp value={data.date} />
+  {data.updatedAt && <> · Updated <Timestamp value={data.updatedAt} /></>}
+  {entry.collection === 'articles' && <> · {readingTime(entry.body)} min read (estimate)</>}
+  {entry.collection === 'publications' && <> · {entry.data.venue} · {entry.data.type.replaceAll('-', ' ')} · {entry.data.status}</>}
+  {entry.collection === 'projects' && <> · {entry.data.status}</>}
+  {entry.collection === 'artifacts' && <> · {entry.data.kind.replaceAll('-', ' ')}
+    {entry.data.version && <> · v{entry.data.version}</>}
+    {entry.data.license && <> · {entry.data.license}</>}
+    {entry.data.availability && <> · {entry.data.availability}</>}
+  </>}
+  {entry.collection === 'gallery' && entry.data.category && <> · {entry.data.category}</>}
+</p>
+{entry.collection === 'projects' && entry.data.technologies.length > 0 && <p class="meta">Technologies · {entry.data.technologies.join(', ')}</p>}
+{entry.collection === 'artifacts' && entry.data.checksum && <p class="meta">Checksum · <code>{entry.data.checksum}</code></p>}
+{data.tags.length > 0 && <div class="tags">{data.tags.map((tag) => <span class="tag">{tag}</span>)}</div>}
+{actions.length > 0 && <div class="link-group entry-links">{actions.map(({ label, url }) => <a href={link(url)}>{label}</a>)}</div>}

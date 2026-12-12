@@ -1,0 +1,7 @@
+---
+import ContentLayout from '../../layouts/ContentLayout.astro';
+import { pathsFor } from '../../lib/content';
+export const getStaticPaths = () => pathsFor('articles');
+const { entry } = Astro.props;
+---
+<ContentLayout entry={entry} />

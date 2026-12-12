@@ -1,0 +1,21 @@
+---
+const topics: Record<string, string> = {
+  HE: 'Homomorphic Encryption', HHE: 'Hybrid Homomorphic Encryption',
+  FE: 'Functional Encryption', HFE: 'Homomorphic Functional Encryption',
+  SSE: 'Searchable Symmetric Encryption', DSSE: 'Dynamic Searchable Symmetric Encryption',
+};
+const { items } = Astro.props as { items: string[] };
+---
+<dl class="topics">
+  {items.map((item) => <div><dt>{item}</dt><dd>{topics[item] ?? item}</dd></div>)}
+</dl>
+<figure class="scheme" tabindex="0">
+  <svg viewBox="0 0 530 64" width="530" height="64" role="img" aria-labelledby="scheme-title scheme-desc">
+    <title id="scheme-title">Homomorphic evaluation</title>
+    <desc id="scheme-desc">Encrypt message m with a public key, evaluate function f on ciphertext c, then decrypt the evaluated ciphertext to obtain f of m.</desc>
+    <g class="scheme-box"><rect x="1" y="12" width="48" height="40" rx="3"/><rect x="78" y="12" width="96" height="40" rx="3"/><rect x="203" y="12" width="119" height="40" rx="3"/><rect x="351" y="12" width="105" height="40" rx="3"/><rect x="485" y="12" width="44" height="40" rx="3"/></g>
+    <path d="M50 32h27m-6-4 5 4-5 4M175 32h27m-6-4 5 4-5 4M323 32h27m-6-4 5 4-5 4M457 32h27m-6-4 5 4-5 4" class="scheme-lines" />
+    <g text-anchor="middle" dominant-baseline="central"><text x="25" y="32">m</text><text x="126" y="32">Enc(pk,m)</text><text x="262" y="32">Eval(ek,f,c)</text><text x="403" y="32">Dec(sk,c′)</text><text x="507" y="32">f(m)</text></g>
+  </svg>
+  <figcaption>Homomorphic evaluation · conceptual flow</figcaption>
+</figure>

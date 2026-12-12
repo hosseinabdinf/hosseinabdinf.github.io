@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageIntro from '../components/PageIntro.astro';
+import { local } from '../lib/urls';
+---
+<BaseLayout title="Page not found" section="404" path="/404.html" noindex>
+  <PageIntro title="Page not found" path="/404" description="This address does not match a page in the research terminal." />
+  <a class="action primary" href={local('/')}>Return to Main</a>
+</BaseLayout>

@@ -1,0 +1,25 @@
+---
+import { entryPath, type DetailEntry } from '../lib/content';
+import { emptyStates, labels, type DetailCollection } from '../lib/collections';
+import { local } from '../lib/urls';
+import Panel from './Panel.astro';
+import Timestamp from './Timestamp.astro';
+
+const { collection, title, entries } = Astro.props as { collection: DetailCollection; title: string; entries: DetailEntry[]; };
+---
+<Panel id={`recent-${collection}`} title={title} class="recent">
+  {entries.length ? <ul class="record-list">
+    {entries.map((entry) => (
+      <li><a href={local(entryPath(entry))}>
+        <strong>{entry.data.title}</strong>
+        <span class="meta"><Timestamp value={entry.data.updatedAt && entry.collection === 'projects' ? entry.data.updatedAt : entry.data.date} />
+          {'venue' in entry.data && <> · {entry.data.venue}</>}
+          {'kind' in entry.data && <> · {entry.data.kind.replaceAll('-', ' ')}</>}
+          {entry.collection === 'projects' && <> · {entry.data.status}</>}
+          {entry.collection === 'articles' && entry.data.tags.length > 0 && <> · {entry.data.tags.join(', ')}</>}
+        </span>
+      </a></li>
+    ))}
+  </ul> : <p class="empty">{emptyStates[collection]}</p>}
+  <a class="panel-link" href={local(`/${collection}/`)}><span aria-hidden="true">↳</span> All {labels[collection].toLowerCase()}</a>
+</Panel>

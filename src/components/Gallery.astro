@@ -1,0 +1,66 @@
+---
+import { link } from '../lib/urls';
+import type { CollectionEntry } from 'astro:content';
+import Timestamp from './Timestamp.astro';
+const { images } = Astro.props as { images: CollectionEntry<'gallery'>['data']['images'] };
+---
+<section class="detail-part" aria-labelledby="gallery-images">
+  <h2 id="gallery-images">Images</h2>
+  <ul class="gallery-grid">
+    {images.map((image, index) => <li><figure class="gallery-tile">
+      <a href={link(image.src)} data-gallery-image={index} aria-label={`Open image: ${image.alt}`}>
+        <img src={link(image.src)} alt={image.alt} width={image.width ?? 640} height={image.height ?? 400} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+      </a>
+      <figcaption>{image.caption ?? image.alt}
+        {image.credit && <div class="meta">Credit · {image.credit}</div>}
+        {image.date && <div class="meta"><Timestamp value={image.date} /></div>}
+      </figcaption>
+    </figure></li>)}
+  </ul>
+</section>
+<dialog id="gallery-dialog" aria-labelledby="gallery-dialog-title">
+  <div class="dialog-head"><h2 id="gallery-dialog-title">Album viewer</h2><button type="button" data-gallery-close autofocus>Close</button></div>
+  <figure class="lightbox-figure">
+    <img alt="" data-gallery-full />
+    <figcaption data-gallery-caption></figcaption>
+  </figure>
+  <div class="lightbox-actions">
+    <button type="button" data-gallery-step="-1">Previous</button>
+    <span role="status" data-gallery-count></span>
+    <button type="button" data-gallery-step="1">Next</button>
+  </div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#gallery-dialog')!;
+  const images = [...document.querySelectorAll<HTMLAnchorElement>('[data-gallery-image]')];
+  let selected = 0;
+  let opener: HTMLAnchorElement | undefined;
+  function show(index: number) {
+    selected = (index + images.length) % images.length;
+    const source = images[selected];
+    const image = dialog.querySelector<HTMLImageElement>('[data-gallery-full]')!;
+    image.src = source.href;
+    image.alt = source.querySelector('img')!.alt;
+    dialog.querySelector('[data-gallery-caption]')!.textContent = source.parentElement?.querySelector('figcaption')?.innerText ?? image.alt;
+    dialog.querySelector('[data-gallery-count]')!.textContent = `${selected + 1} of ${images.length}`;
+  }
+  images.forEach((image, index) => image.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !dialog.showModal) return;
+    event.preventDefault();
+    opener = image;
+    show(index);
+    dialog.showModal();
+  }));
+  dialog.querySelector('[data-gallery-close]')?.addEventListener('click', () => dialog.close());
+  for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-gallery-step]')) {
+    button.hidden = images.length < 2;
+    button.addEventListener('click', () => show(selected + Number(button.dataset.galleryStep)));
+  }
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      show(selected + (event.key === 'ArrowLeft' ? -1 : 1));
+    }
+  });
+  dialog.addEventListener('close', () => opener?.focus());
+</script>

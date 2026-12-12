@@ -1,0 +1,73 @@
+---
+import { render } from 'astro:content';
+import { site } from '../../config/site';
+import { categories } from '../../lib/collections';
+import { entryPath, hasPublicFile, publicContent, relatedEntries } from '../../lib/content';
+import { link, local } from '../../lib/urls';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import Panel from '../../components/Panel.astro';
+import Timestamp from '../../components/Timestamp.astro';
+
+const { cv } = await publicContent();
+const years = [...new Set(cv.map(({ data }) => data.start.slice(0, 4)))].sort().reverse();
+const groups = await Promise.all(years.map(async (year) => {
+  const events = await Promise.all(cv.filter(({ data }) => data.start.startsWith(year)).map(async (entry) => ({
+    ...entry.data, Content: (await render(entry)).Content, links: await relatedEntries(entry.data.related),
+  })));
+  const counts = Object.entries(categories).flatMap(([key, label]) => {
+    const count = events.filter(({ category }) => category === key).length;
+    return count ? [{ count, label }] : [];
+  });
+  return { year, events, counts };
+}));
+const hasPdf = hasPublicFile(site.cvPath);
+const categoryKeys = Object.keys(categories).filter((key) => cv.some(({ data }) => data.category === key)) as (keyof typeof categories)[];
+---
+<BaseLayout title="CV" path="/cv/" description="Academic timeline and curriculum vitae.">
+  <PageIntro title="Curriculum vitae" path="/cv/" description="Academic positions, education, and research milestones." />
+  <div class="timeline">
+    <div class="timeline-header">
+      {hasPdf ? <>
+        <a class="action primary" href={local(site.cvPath)}>View CV (PDF)</a>
+        <a class="action" href={local(site.cvPath)} download>Download CV (PDF)</a>
+      </> : <p class="meta">A CV PDF will appear here when available.</p>}
+    </div>
+    {groups.length > 0 ? <>
+      <Panel title="Year overview" id="year-overview">
+        <ul class="year-list">
+          {groups.map(({ year, events, counts }) => <li><a href={`#year-${year}`}>
+            <strong>{year}</strong>
+            <span class="year-count">{events.length} {events.length === 1 ? 'event' : 'events'} · {counts.map(({ count, label }) => `${label} ${count}`).join(', ')}</span>
+            <span class="year-track" aria-hidden="true">{counts.map(({ count }) => <span style={`flex: ${count}`}></span>)}</span>
+          </a></li>)}
+        </ul>
+      </Panel>
+      <div class="timeline-years">
+        <form class="filter-bar" data-filter="timeline-records" hidden aria-label="Filter CV events">
+          <label>Category<select data-filter-field="category"><option value="">All categories</option>
+            {categoryKeys.map((key) => <option value={key}>{categories[key]}</option>)}
+          </select></label>
+        </form>
+        <div id="timeline-records">
+          {groups.map(({ year, events }) => <section id={`year-${year}`} class="year-group" data-record-group aria-labelledby={`label-${year}`}>
+            <h2 id={`label-${year}`}>{year}</h2>
+            <ol class="event-list">
+              {events.map(({ slug, title, start, end, ongoing, category, organization, location, url, links, Content }) => <li id={`event-${slug}`} class="event" data-record data-category={category} tabindex="-1">
+                <span class="tag">{categories[category]}</span>
+                <h3>{url ? <a href={link(url)}>{title}</a> : title}</h3>
+                <p class="meta"><Timestamp value={start} />{ongoing ? <> – Present</> : end && <> – <Timestamp value={end} /></>}
+                  {organization && <> · {organization}</>}{location && <> · {location}</>}
+                </p>
+                <div class="prose"><Content /></div>
+                {links.length > 0 && <ul>{links.map((entry) => <li><a href={local(entryPath(entry))}>{entry.data.title}</a></li>)}</ul>}
+              </li>)}
+            </ol>
+          </section>)}
+          <p role="status" data-filter-empty hidden>No events match this category.</p>
+        </div>
+      </div>
+    </> : <Panel title="Timeline" id="cv-timeline"><p class="empty">Verified academic events will appear here when available.</p></Panel>}
+  </div>
+  <script>import '../../scripts/filters';</script>
+</BaseLayout>

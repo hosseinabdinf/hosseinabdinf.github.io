@@ -1,0 +1,9 @@
+---
+interface Props { title: string; id: string; class?: string; heading?: boolean; }
+const { title, id, class: className, heading = true } = Astro.props;
+const Label = heading ? 'h2' : 'p';
+---
+<section class:list={['panel', className]} aria-labelledby={id}>
+  <Label class="panel-label" id={id}>{title}</Label>
+  <slot />
+</section>
